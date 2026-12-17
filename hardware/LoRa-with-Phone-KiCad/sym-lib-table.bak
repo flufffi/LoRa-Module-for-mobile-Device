@@ -1,0 +1,4 @@
+(sym_lib_table
+	(version 7)
+	(lib (name "phone-node") (type "KiCad") (uri "C:/developer/GitHub/LoRa-Module-for-mobile-Device/hardware/KiCad BIB/phone-node.kicad_sym") (options "") (descr ""))
+)
