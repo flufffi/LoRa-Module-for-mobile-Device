@@ -8,3 +8,4 @@ fp-info-cache
 *-bak
 *.bak
 \#auto_saved_files\#
+.history/
