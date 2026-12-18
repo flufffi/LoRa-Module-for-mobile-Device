@@ -3560,7 +3560,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_THT:CP_Radial_D5.0mm_P2.00mm"
+		(property "Footprint" "phone-node:CP_Radial_D5.0mm_P2.00mm_Lay_Down"
 			(at 36.5252 86.36 0)
 			(hide yes)
 			(show_name no)
