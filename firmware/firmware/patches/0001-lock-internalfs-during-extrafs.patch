@@ -1,0 +1,101 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Sidney Cammeresi <sac@cheesecake.org>
+Date: Fri, 25 Sep 2026 18:10:43 -0700
+Subject: [PATCH] companion: Lock InternalFS during ExtraFS flash operations
+
+On nRF52 boards with EXTRAFS, InternalFS and ExtraFS both share the same
+flash cache, which has no locking, and the two filesystems each had
+their own mutex.  Thus Bluefruit could write bonds to InternalFS from
+its task while the main loop read and wrote ExtraFS.
+
+During testing of a custom client, permanent BLE connection failure was
+observed after around ten connections.  The problem was traced to a
+request for battery level (which includes filesystem state for free)
+that appeared to occasionally corrupt the flash.
+
+Add a LockedLFS wrapper around CustomLFS so ExtraFS operations go
+through InternalFS's lock.  The lock order is ExtraFS then InternalFS.
+
+After this fix, a run of 100 connections was made with no BLE failure.
+---
+ examples/companion_radio/LockedLFS.h | 52 ++++++++++++++++++++++++++++
+ examples/companion_radio/main.cpp    |  4 +--
+ 2 files changed, 54 insertions(+), 2 deletions(-)
+ create mode 100644 examples/companion_radio/LockedLFS.h
+
+diff --git a/examples/companion_radio/LockedLFS.h b/examples/companion_radio/LockedLFS.h
+new file mode 100644
+index 00000000..56eb0a20
+--- /dev/null
++++ b/examples/companion_radio/LockedLFS.h
+@@ -0,0 +1,52 @@
++#pragma once
++
++#include <CustomLFS.h>
++#include <InternalFileSystem.h>
++
++// InternalFS and a CustomLFS on internal flash use the same flash cache, which
++// has no lock of its own.  InternalFS uses it under its own lock, so take that
++// lock around all operations here too.
++class LockedLFS : public CustomLFS {
++  lfs_config orig;
++
++  static const lfs_config& base(const lfs_config* c) {
++    return static_cast<LockedLFS*>(static_cast<CustomLFS*>(c->context))->orig;
++  }
++
++  static int read(const lfs_config* c, lfs_block_t b, lfs_off_t o, void* buf, lfs_size_t n) {
++    InternalFS._lockFS();
++    int r = base(c).read(c, b, o, buf, n);
++    InternalFS._unlockFS();
++    return r;
++  }
++
++  static int prog(const lfs_config* c, lfs_block_t b, lfs_off_t o, const void* buf, lfs_size_t n) {
++    InternalFS._lockFS();
++    int r = base(c).prog(c, b, o, buf, n);
++    InternalFS._unlockFS();
++    return r;
++  }
++
++  static int erase(const lfs_config* c, lfs_block_t b) {
++    InternalFS._lockFS();
++    int r = base(c).erase(c, b);
++    InternalFS._unlockFS();
++    return r;
++  }
++
++  static int sync(const lfs_config* c) {
++    InternalFS._lockFS();
++    int r = base(c).sync(c);
++    InternalFS._unlockFS();
++    return r;
++  }
++
++public:
++  LockedLFS(uint32_t addr, uint32_t size, uint32_t block)
++    : CustomLFS(addr, size, block), orig(_lfs_config) {
++    _lfs_config.read = read;
++    _lfs_config.prog = prog;
++    _lfs_config.erase = erase;
++    _lfs_config.sync = sync;
++  }
++};
+diff --git a/examples/companion_radio/main.cpp b/examples/companion_radio/main.cpp
+index 839d4958..845f719a 100644
+--- a/examples/companion_radio/main.cpp
++++ b/examples/companion_radio/main.cpp
+@@ -91,8 +91,8 @@ MultiSerialInterface interface_manager;
+     DataStore store(InternalFS, QSPIFlash, rtc_clock);
+   #else
+     #if defined(EXTRAFS)
+-      #include <CustomLFS.h>
+-      CustomLFS ExtraFS(0xD4000, 0x19000, 128);
++      #include "LockedLFS.h"
++      LockedLFS ExtraFS(0xD4000, 0x19000, 128);
+       DataStore store(InternalFS, ExtraFS, rtc_clock);
+     #else
+       DataStore store(InternalFS, rtc_clock);
+-- 
+2.43.0
+

@@ -19,13 +19,16 @@ It does take some battery from the phone. With an nRF52840 the draw should stay 
 
 ## Firmware
 
-Stock Meshtastic with a custom variant for the pin mapping, built with PlatformIO. If it ends up being an nRF52840, flashing works by dropping a UF2 file on the USB drive that appears after a double reset.
+The firmware is MeshCore, based on the existing ProMicro variant (`ProMicro_companion_radio_ble`). MeshCore itself isn't my work, it comes from the [MeshCore project](https://github.com/meshcore-dev/MeshCore) (MIT). My adaptations for this board were written with AI assistance (Claude).
+
+The pin mapping is the same as in the stock variant, so the official build should run on this board too. Flashing works by dropping a UF2 file on the USB drive that appears after a double reset (RST to GND twice).
+I used Claude (AI) for the software side: comparing my pin mapping with the MeshCore variant, picking the right build and working out the settings.
 
 Settings so it can talk to the other nodes:
 
-- Region `EU_868`
-- Modem preset `LongFast` (same on all devices)
-- same channel name and key, shared via QR code from the app
+- Preset `EU/UK (Narrow)`: 869.618 MHz, SF8, 62.5 kHz, CR 4/8 (same on all devices)
+- same channel name and key for private channels
+- Bluetooth PIN is 123456 by default because there's no display, so I change it
 
 ## Notes
 

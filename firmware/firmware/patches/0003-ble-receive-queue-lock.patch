@@ -1,0 +1,25 @@
+Phone Node: keep the Bluetooth task out while the receive queue is shifted
+
+onBleUartRX() runs in the Bluetooth task and can interrupt shiftRecvQueueLeft() in
+the main loop. In the emulator this lost request 7 of 40 and handled request 8 twice.
+This one is not from the MeshCore developers. Needs 0002 to be applied first.
+
+--- a/src/helpers/nrf52/SerialBLEInterface.cpp
++++ b/src/helpers/nrf52/SerialBLEInterface.cpp
+@@ -222,12 +222,16 @@
+ }
+ 
+ void SerialBLEInterface::shiftRecvQueueLeft() {
++  // onBleUartRX() runs in the Bluetooth task, which has a higher priority than the main loop.
++  // If it adds a frame while the frames are being moved, one frame gets lost and another one doubled.
++  vTaskSuspendAll();
+   if (recv_queue_len > 0) {
+     recv_queue_len--;
+     for (uint8_t i = 0; i < recv_queue_len; i++) {
+       recv_queue[i] = recv_queue[i + 1];
+     }
+   }
++  xTaskResumeAll();
+ }
+ 
+ bool SerialBLEInterface::isValidConnection(uint16_t handle, bool requireWaitingForSecurity) const {
