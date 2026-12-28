@@ -579,7 +579,7 @@
       "netlist": "",
       "plot": "C:/developer/GitHub/LoRa-Module-for-mobile-Device/hardware/gerber/",
       "specctra_dsn": "",
-      "step": "",
+      "step": "LoRa-with-Phone-KiCad.step",
       "vrml": ""
     },
     "page_layout_descr_file": ""
