@@ -38,15 +38,12 @@ Settings so it can talk to the other nodes:
 - Don't transmit without an antenna attached, it can kill the PA on the SX1262.
 - Make sure the antenna is actually for 868 MHz and not 433 MHz.
 
-## Repo layout (planned)
+## Repo layout
 
 ```
 hardware/    schematic, layout, gerbers, BOM
-enclosure/   3D printed case (STEP/STL)
+enclosure/   3D printed case 
 firmware/    Meshtastic variant
-docs/        photos, measurements
+docs/        photos
 ```
 
-## License
-
-Not decided yet. Probably MIT for firmware and CERN-OHL for hardware.
